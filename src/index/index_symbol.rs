@@ -296,14 +296,6 @@ impl From<tree_sitter::Range> for SourceRange {
     }
 }
 
-impl SymbolName {
-    pub fn starts_with(&self, pat: &str) -> bool {
-        self.0
-            .get(..pat.len())
-            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(pat))
-    }
-}
-
 impl PartialEq for SymbolName {
     fn eq(&self, other: &Self) -> bool {
         self.0.eq_ignore_ascii_case(&other.0)
