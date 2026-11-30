@@ -29,7 +29,6 @@ Each symbol is identified by a `SymbolPath`, which is its name qualified with it
 The index is populated by `Indexer`, which takes the workspace paths and recusively indexes all relevant files.
 
 ## Open tasks / known issues
-- Fuzzy matching for workspace symbols
 - Support `Open`, `Add/Subtract/Subtotal`, `Find`, `For_All`, `Function_Return/Procedure_Return`, `WebPublishFunction/WebPublishProcedure`, `WebSetResponsive, WebRegisterPath` in parser, code completion etc.
 - Handle `#ifdef` with indexing
 - Support embedded SQL nested syntax highlighting

@@ -337,20 +337,30 @@ impl Index {
         self.system_data.types.iter()
     }
 
-    pub fn matching_symbols<'a>(&'a self, query: &'a str) -> IndexSymbolIter<'a> {
-        IndexSymbolIter::new(self.files.flat_iter().flat_map(|(_, index_file)| {
-            let symbols: Vec<QualifiedIndexSymbol<'_>> = index_file
-                .symbols
-                .par_iter()
-                .flat_map(|s| rayon::iter::walk_tree(s, |s| s.children()))
-                .filter(|s| s.name().starts_with(query))
-                .map(|s| QualifiedIndexSymbol {
-                    file: index_file,
-                    symbol: s,
-                })
-                .collect();
-            symbols.into_iter()
-        }))
+    pub fn matching_symbols<'a>(&'a self, query: &str) -> IndexSymbolIter<'a> {
+        let symbols: Vec<QualifiedIndexSymbol<'a>> = self
+            .files
+            .flat_iter()
+            .flat_map(|(_, index_file)| {
+                let symbols: Vec<QualifiedIndexSymbol<'_>> = index_file
+                    .symbols
+                    .par_iter()
+                    .flat_map(|s| rayon::iter::walk_tree(s, |s| s.children()))
+                    .map(|s| QualifiedIndexSymbol {
+                        file: index_file,
+                        symbol: s,
+                    })
+                    .collect();
+                symbols
+            })
+            .collect();
+
+        let names: Vec<&str> = symbols.iter().map(|s| s.symbol.name().as_ref()).collect();
+        let config = frizbee::Config::default().casing(frizbee::CaseMatching::Ignore);
+        let mut matcher = frizbee::Matcher::new(query, &config);
+        let matches = matcher.match_list_parallel(&names, 0);
+
+        IndexSymbolIter::new(matches.into_iter().map(move |m| symbols[m.index as usize]))
     }
 
     pub fn top_level_class_and_object_symbols<'a>(&'a self) -> IndexSymbolIter<'a> {
@@ -655,6 +665,22 @@ mod tests {
         assert_eq!(index.matching_symbols("CMYCLASS").count(), 1);
         assert_eq!(index.matching_symbols("cMyClass").count(), 1);
         assert_eq!(index.matching_symbols("cMyClassX").count(), 0);
+    }
+
+    #[test]
+    fn test_matching_symbols_fuzzy() {
+        let index_ref = IndexRef::make_test_index_ref();
+        Indexer::index_test_content(
+            "Class cMyClass is a cBaseClass\n    Procedure SayHello\n    End_Procedure\nEnd_Class\n",
+            "test.pkg".into(),
+            &index_ref,
+        );
+
+        let index = index_ref.get();
+        assert_eq!(index.matching_symbols("mcls").count(), 1);
+        assert_eq!(index.matching_symbols("SAYHLO").count(), 1);
+        assert_eq!(index.matching_symbols("hello").count(), 1);
+        assert_eq!(index.matching_symbols("xyz").count(), 0);
     }
 
     #[test]

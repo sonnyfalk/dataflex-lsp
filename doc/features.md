@@ -37,7 +37,3 @@ Outline of document symbols for navigation within the document.
 All workspace symbols available for navigation between files across the workspace.
 
 ![](workspacesymbols.png) ![](workspacesymbols2.png)
-
-#### Current Limitations
-
-- Fuzzy matching for workspace symbols not implemented yet, only strict case-sensitive prefix matching.

@@ -324,6 +324,12 @@ impl From<String> for SymbolName {
     }
 }
 
+impl AsRef<str> for SymbolName {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
 impl From<&str> for SymbolName {
     fn from(value: &str) -> Self {
         Self::from(String::from(value))
