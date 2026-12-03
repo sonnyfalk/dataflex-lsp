@@ -1214,6 +1214,14 @@ mod test {
         );
         let context = DocumentContext::context(&doc, Point { row: 0, column: 39 });
         assert_eq!(context, Some(DocumentContext::DotMemberExpression));
+
+        let doc = DataFlexDocument::new(
+            "test.pkg".into(),
+            "Constrain Customer.\n",
+            &index::Index::make_test_index(),
+        );
+        let context = DocumentContext::context(&doc, Point { row: 0, column: 19 });
+        assert_eq!(context, Some(DocumentContext::DotMemberExpression));
     }
 
     #[test]
