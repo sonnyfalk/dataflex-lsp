@@ -47,7 +47,19 @@ impl Settings {
             .is_some_and(|extension| {
                 matches!(
                     extension.as_str(),
-                    "pkg" | "vw" | "wo" | "sl" | "dd" | "src" | "dg" | "bp" | "rv" | "fd" | "inc"
+                    "pkg"
+                        | "vw"
+                        | "wo"
+                        | "sl"
+                        | "dd"
+                        | "src"
+                        | "dg"
+                        | "bp"
+                        | "rv"
+                        | "fd"
+                        | "inc"
+                        | "nui"
+                        | "utl"
                 )
             })
     }
