@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::ops::{Deref, DerefMut};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
@@ -51,6 +52,35 @@ impl DataFlexLanguageServer {
                 edited_files_notification: tokio::sync::Notify::new(),
             }),
         }
+    }
+
+    async fn settings_from_client(&self) -> Option<Settings> {
+        let configs = self
+            .inner
+            .client
+            .configuration(vec![
+                ConfigurationItem {
+                    section: Some(String::from("dataflex-lsp")),
+                    ..Default::default()
+                },
+                ConfigurationItem {
+                    section: Some(String::from("files.associations")),
+                    ..Default::default()
+                },
+            ])
+            .await
+            .ok()?;
+
+        let mut configs = configs.into_iter();
+        let mut settings = configs
+            .next()
+            .and_then(|v| serde_json::from_value::<Settings>(v).ok())
+            .unwrap_or_default();
+        if let Some(associations) = configs.next() {
+            settings.custom_dataflex_file_extensions =
+                dataflex_file_extensions_from_associations(&associations);
+        }
+        Some(settings)
     }
 }
 
@@ -167,19 +197,7 @@ impl LanguageServer for DataFlexLanguageServer {
     async fn initialized(&self, _: InitializedParams) {
         log::info!("initialized() called");
 
-        if let Ok(configs) = self
-            .inner
-            .client
-            .configuration(vec![ConfigurationItem {
-                section: Some(String::from("dataflex-lsp")),
-                ..Default::default()
-            }])
-            .await
-            && let Some(settings) = configs
-                .into_iter()
-                .next()
-                .and_then(|v| serde_json::from_value::<Settings>(v).ok())
-        {
+        if let Some(settings) = self.settings_from_client().await {
             Settings::set(settings);
         }
 
@@ -509,19 +527,7 @@ impl LanguageServer for DataFlexLanguageServer {
 
     async fn did_change_configuration(&self, _params: DidChangeConfigurationParams) {
         log::trace!("config changed");
-        if let Ok(configs) = self
-            .inner
-            .client
-            .configuration(vec![ConfigurationItem {
-                section: Some(String::from("dataflex-lsp")),
-                ..Default::default()
-            }])
-            .await
-            && let Some(settings) = configs
-                .into_iter()
-                .next()
-                .and_then(|v| serde_json::from_value::<Settings>(v).ok())
-        {
+        if let Some(settings) = self.settings_from_client().await {
             Settings::set(settings);
         }
     }
@@ -858,6 +864,35 @@ impl NotifyDebounce for tokio::sync::Notify {
     }
 }
 
+fn dataflex_file_extensions_from_associations(associations: &serde_json::Value) -> HashSet<String> {
+    let Some(associations) = associations.as_object() else {
+        return HashSet::new();
+    };
+
+    associations
+        .iter()
+        .filter(|(_, language)| {
+            language
+                .as_str()
+                .is_some_and(|language| language.eq_ignore_ascii_case("dataflex"))
+        })
+        .filter_map(|(pattern, _)| {
+            let extension = pattern
+                .strip_prefix("**/")
+                .unwrap_or(pattern)
+                .strip_prefix("*.");
+            if let Some(extension) = extension
+                && !extension.is_empty()
+                && !extension.contains(['*', '?', '[', ']', '{', '}', '/', '\\'])
+            {
+                Some(extension.to_ascii_lowercase())
+            } else {
+                None
+            }
+        })
+        .collect()
+}
+
 mod custom_lsp_requests {
     use tower_lsp::lsp_types::TextDocumentEdit;
     use tower_lsp::lsp_types::request::Request;
@@ -868,5 +903,23 @@ mod custom_lsp_requests {
         type Params = TextDocumentEdit;
         type Result = bool;
         const METHOD: &'static str = "dataFlex/applyEditPreserveSelection";
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_dataflex_file_extensions_from_associations() {
+        let associations = serde_json::json!({
+            "*.FRM": "dataflex",
+            "**/*.mnu": "dataflex",
+            "*.ghi": "plaintext",
+        });
+        assert_eq!(
+            dataflex_file_extensions_from_associations(&associations),
+            HashSet::from([String::from("frm"), String::from("mnu")])
+        );
     }
 }

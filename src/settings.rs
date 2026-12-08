@@ -1,5 +1,6 @@
 use log::LevelFilter;
 use serde::{Deserialize, Deserializer};
+use std::collections::HashSet;
 use std::str::FromStr;
 
 use crate::logging;
@@ -10,6 +11,8 @@ pub struct Settings {
     #[serde(deserialize_with = "Settings::deserialize_log_level")]
     pub log_level: LevelFilter,
     pub fetch_package_dependencies: FetchPackageDependencies,
+    #[serde(skip)]
+    pub custom_dataflex_file_extensions: HashSet<String>,
 }
 
 #[derive(Debug, Deserialize, Default)]
@@ -20,13 +23,15 @@ pub enum FetchPackageDependencies {
     Never,
 }
 
-static SETTINGS: std::sync::RwLock<Settings> = std::sync::RwLock::new(Settings::new());
+static SETTINGS: std::sync::LazyLock<std::sync::RwLock<Settings>> =
+    std::sync::LazyLock::new(|| std::sync::RwLock::new(Settings::new()));
 
 impl Settings {
-    pub const fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             log_level: LevelFilter::Info,
             fetch_package_dependencies: FetchPackageDependencies::Auto,
+            custom_dataflex_file_extensions: HashSet::new(),
         }
     }
 
@@ -60,7 +65,7 @@ impl Settings {
                         | "inc"
                         | "nui"
                         | "utl"
-                )
+                ) || self.custom_dataflex_file_extensions.contains(&extension)
             })
     }
 
@@ -75,5 +80,26 @@ impl Settings {
 impl std::default::Default for Settings {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn test_is_dataflex_source_file() {
+        let mut settings = Settings::new();
+        assert!(settings.is_dataflex_source_file(Path::new("foo.pkg")));
+        assert!(settings.is_dataflex_source_file(Path::new("foo.VW")));
+        assert!(!settings.is_dataflex_source_file(Path::new("foo.abc")));
+        assert!(!settings.is_dataflex_source_file(Path::new("foo")));
+
+        settings.custom_dataflex_file_extensions = HashSet::from([String::from("frm")]);
+        assert!(settings.is_dataflex_source_file(Path::new("foo.frm")));
+        assert!(settings.is_dataflex_source_file(Path::new("foo.FRM")));
+        assert!(settings.is_dataflex_source_file(Path::new("foo.pkg")));
+        assert!(!settings.is_dataflex_source_file(Path::new("foo.def")));
     }
 }
