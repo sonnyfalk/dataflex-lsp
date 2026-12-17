@@ -7,7 +7,7 @@ See [features.md](doc/features.md) for current status of implementation.
 The easiest way to install and use DataFlex-LSP for Visual Studio Code is to install from the VSCode Marketplace, find `DataFlex Language Server` extension and install it.
 Now you can open any DataFlex workspace folder, and get full syntax highlighting, code completion, goto definition, etc.
 
-You can also manually install the pre-built binary VSCode extension. The latest pre-built binary release is [v1.0.0](https://github.com/sonnyfalk/dataflex-lsp/releases), download `dataflex-lsp-win32-x64-1.0.0.vsix` for Windows, or `dataflex-lsp-darwin-arm64-1.0.0.vsix` for macOS.
+You can also manually install the pre-built binary VSCode extension. The latest pre-built binary release is [v1.0.1](https://github.com/sonnyfalk/dataflex-lsp/releases), download `dataflex-lsp-win32-x64-1.0.1.vsix` for Windows, or `dataflex-lsp-darwin-arm64-1.0.1.vsix` for macOS.
 In the VSCode Extensions tab, select `Install from VSIX`, and then install the downloaded .vsix file.
 
 ## Building
