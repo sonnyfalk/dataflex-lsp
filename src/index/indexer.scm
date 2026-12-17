@@ -39,6 +39,14 @@
     ((parameter) (_)*)* @parameter)
   (#set! index.element method_procedure_definition)) @element_node
 
+(activate_view_header
+  name: (identifier) @name
+  (#set! index.element method_procedure_definition)) @element_node
+
+(deferred_view_header
+  name: (identifier) @name
+  (#set! index.element method_procedure_definition)) @element_node
+
 (function_definition
   (function_header
     name: (identifier) @name

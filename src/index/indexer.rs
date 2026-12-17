@@ -1304,6 +1304,42 @@ mod tests {
     }
 
     #[test]
+    fn test_index_object_with_activate_view() {
+        let index_ref = IndexRef::make_test_index_ref();
+        Indexer::index_test_content(
+            "Activate_View Activate_oMyView for oMyView\nObject oMyView is a cView\nEnd_Object\n",
+            "test.pkg".into(),
+            &index_ref,
+        );
+
+        assert_eq!(
+            format!(
+                "{:?}",
+                index_ref.get().files[&IndexFileRef::from("test.pkg")].symbols
+            ),
+            "[Method(MethodSymbol { location: SourceLocation { line: 0, column: 14 }, range: SourceRange { start: SourceLocation { line: 0, column: 0 }, end: SourceLocation { line: 1, column: 0 } }, symbol_path: SymbolPath(\"Activate_oMyView\"), kind: Msg, global: false, external: false, parameters: [], return_type: None, metadata: [] }), Object(ClassSymbol { location: SourceLocation { line: 1, column: 7 }, range: SourceRange { start: SourceLocation { line: 1, column: 0 }, end: SourceLocation { line: 2, column: 10 } }, symbol_path: SymbolPath(\"oMyView\"), superclass: SymbolName(\"cView\"), mixins: [], members: [], metadata: [] })]"
+        );
+    }
+
+    #[test]
+    fn test_index_object_with_deferred_view() {
+        let index_ref = IndexRef::make_test_index_ref();
+        Indexer::index_test_content(
+            "Deferred_View Activate_oMyView for;\nObject oMyView is a cView\nEnd_Object\n",
+            "test.pkg".into(),
+            &index_ref,
+        );
+
+        assert_eq!(
+            format!(
+                "{:?}",
+                index_ref.get().files[&IndexFileRef::from("test.pkg")].symbols
+            ),
+            "[Method(MethodSymbol { location: SourceLocation { line: 0, column: 14 }, range: SourceRange { start: SourceLocation { line: 0, column: 0 }, end: SourceLocation { line: 0, column: 34 } }, symbol_path: SymbolPath(\"Activate_oMyView\"), kind: Msg, global: false, external: false, parameters: [], return_type: None, metadata: [] }), Object(ClassSymbol { location: SourceLocation { line: 1, column: 7 }, range: SourceRange { start: SourceLocation { line: 1, column: 0 }, end: SourceLocation { line: 2, column: 10 } }, symbol_path: SymbolPath(\"oMyView\"), superclass: SymbolName(\"cView\"), mixins: [], members: [], metadata: [] })]"
+        );
+    }
+
+    #[test]
     fn test_index_nested_object() {
         let index_ref = IndexRef::make_test_index_ref();
         Indexer::index_test_content(
