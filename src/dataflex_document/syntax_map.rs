@@ -4,7 +4,7 @@ use tower_lsp::lsp_types::SemanticToken;
 use tree_sitter::{Point, Query, QueryCursor};
 
 use super::*;
-use index::{MethodKind, SymbolName};
+use index::{IndexSymbolType, MethodKind, StructSymbol, SymbolName};
 
 pub struct SyntaxMap {
     lines: Vec<Line>,
@@ -234,23 +234,49 @@ impl SyntaxMap {
                                         .and_then(|n| n.child_by_field_name("name"))
                                         .map(|n| SymbolName::from(doc.line_map.text_for_node(&n)))
                                     {
-                                        index
+                                        if let Some(table) = index
                                             .find_dataflex_table(&root_name)
                                             .map(|t| t.table)
-                                            .find_map(|table| {
-                                                table
-                                                    .columns
-                                                    .contains(
-                                                        &doc.line_map
-                                                            .text_for_node(&capture.node)
-                                                            .into(),
+                                            .next()
+                                        {
+                                            table
+                                                .columns
+                                                .contains(
+                                                    &doc.line_map
+                                                        .text_for_node(&capture.node)
+                                                        .into(),
+                                                )
+                                                .then(|| {
+                                                    SyntaxToken::new(start, end, 3, prev_pos, line)
+                                                })
+                                        } else if let Some(data_type) =
+                                            reference_resolver::ReferenceResolver::new(doc, index)
+                                                .resolve_object_entity_type(&root_name, start)
+                                        {
+                                            let name = SymbolName::from(
+                                                doc.line_map.text_for_node(&capture.node),
+                                            );
+                                            index
+                                                .find_struct(data_type.name())
+                                                .filter_map(|struct_ref| {
+                                                    index.resolve_symbol(struct_ref)
+                                                })
+                                                .filter_map(|index_symbol| {
+                                                    StructSymbol::from_index_symbol(
+                                                        index_symbol.symbol,
                                                     )
-                                                    .then(|| {
-                                                        SyntaxToken::new(
-                                                            start, end, 3, prev_pos, line,
-                                                        )
-                                                    })
-                                            })
+                                                })
+                                                .flat_map(|struct_symbol| {
+                                                    struct_symbol.members.iter()
+                                                })
+                                                .find(|member| member.name() == &name)
+                                                .is_some()
+                                                .then(|| {
+                                                    SyntaxToken::new(start, end, 3, prev_pos, line)
+                                                })
+                                        } else {
+                                            None
+                                        }
                                     } else {
                                         None
                                     }
