@@ -220,6 +220,8 @@ impl SyntaxMap {
                                         Some(SyntaxToken::new(start, end, 7, prev_pos, line))
                                     } else if index.is_known_dataflex_table(&name) {
                                         Some(SyntaxToken::new(start, end, 8, prev_pos, line))
+                                    } else if index.is_known_entity(&name) {
+                                        Some(SyntaxToken::new(start, end, 8, prev_pos, line))
                                     } else {
                                         None
                                     }

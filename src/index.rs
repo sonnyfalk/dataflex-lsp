@@ -262,6 +262,10 @@ impl Index {
             .flatten()
     }
 
+    pub fn is_known_entity(&self, name: &SymbolName) -> bool {
+        self.lookup_tables.entity_lookup_table().get(name).is_some()
+    }
+
     pub fn all_known_entities(&self) -> Vec<SymbolName> {
         self.lookup_tables
             .entity_lookup_table()
