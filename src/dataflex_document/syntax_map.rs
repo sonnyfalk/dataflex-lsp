@@ -274,6 +274,17 @@ impl SyntaxMap {
                                                 .then(|| {
                                                     SyntaxToken::new(start, end, 3, prev_pos, line)
                                                 })
+                                        } else if reference_resolver::ReferenceResolver::new(
+                                            doc, index,
+                                        )
+                                        .resolve_reference(
+                                            DocumentContext::DotMemberExpression,
+                                            end,
+                                        )
+                                        .next()
+                                        .is_some()
+                                        {
+                                            Some(SyntaxToken::new(start, end, 3, prev_pos, line))
                                         } else {
                                             None
                                         }
